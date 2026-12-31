@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { AmountField, PercentField, TextField } from '../components/forms'
-import { Bell, Book, Chat, Chevron, GiftIcon, Info, Lock, Logout, Person, Report, Restore, Save, Tag, User } from '../components/icons'
+import { Bell, Book, Chevron, GiftIcon, Info, Lock, Logout, Person, Report, Restore, Save, Tag, User } from '../components/icons'
 import { BackHeader, Empty, Header, useAction, useFeedback, useGoBack } from '../components/ui'
 import { dateTimeLabel } from '../lib/format'
 import { createBackup, logOut, restoreBackup } from '../lib/firebase'
@@ -30,7 +30,7 @@ export function SettingsPage() {
         <h2 className="section-title">データ・バックアップ</h2>
         <div className="card menu"><Item to="/settings/backup" icon={<Save />}>データのバックアップ</Item><Item to="/settings/restore" icon={<Restore />}>データの復元</Item></div>
         <h2 className="section-title">その他</h2>
-        <div className="card menu"><Item to="/settings/guide" icon={<Book />}>使い方ガイド</Item><Item to="/settings/contact" icon={<Chat />}>お問い合わせ</Item><Item to="/settings/about" icon={<Info />}>アプリについて</Item></div>
+        <div className="card menu"><Item to="/settings/guide" icon={<Book />}>使い方ガイド</Item><Item to="/settings/about" icon={<Info />}>アプリについて</Item></div>
       </div>
     </main>
   )
@@ -94,7 +94,7 @@ export function BackupPage() {
   }
   return (
     <Page title="データのバックアップ"><div className="stack">
-      <p className="note">毎日午前3時ごろに自動でバックアップします。30日分と、各月最初の自動分を12か月保存します。</p>
+      <p className="note">毎日午前3時ごろに自動でバックアップします。30日分を保存します。</p>
       <button className="btn" disabled={busy} onClick={go}>{busy ? 'バックアップ中…' : '今すぐバックアップ'}</button>
       {list.length ? <div className="card" style={{ padding: '4px 18px' }}>{list.map((b) => {
         const st = statusOf(b)
@@ -129,10 +129,6 @@ const GUIDE = [
   ['共有口座に入金したとき', '個人の家計では「支出」、共有の家計では「収入」として入力します。個人と共有の家計は合算しないため、二重にはなりません。'],
 ]
 export const GuidePage = () => <Page title="使い方ガイド"><div className="stack guide">{GUIDE.map(([t, b]) => <section className="card" key={t}><h2>{t}</h2><p>{b}</p></section>)}</div></Page>
-export function ContactPage() {
-  const url = import.meta.env.VITE_CONTACT_URL
-  return <Page title="お問い合わせ">{url ? <div className="stack guide"><p>不具合やご要望は、以下からお送りください。</p><a className="btn" href={url} target="_blank" rel="noopener noreferrer">問い合わせページを開く</a></div> : <Empty title="問い合わせ先が未設定です">公開時の設定（VITE_CONTACT_URL）で指定できます。</Empty>}</Page>
-}
 export const AboutPage = () => (
   <Page title="アプリについて"><div className="stack guide"><section className="card"><h2>家計・資産管理</h2><p>バージョン {pkg.version}</p></section>
     <section className="card"><h2>データの取り扱い</h2><p>入力したデータは Firebase に保存され、ログインした本人だけが閲覧・編集できます。</p></section>

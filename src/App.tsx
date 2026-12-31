@@ -4,13 +4,13 @@ import { BottomNav, FeedbackProvider, Loading } from './components/ui'
 import { isConfigured } from './lib/firebase'
 import { StoreProvider, useAuthUser } from './lib/store'
 import { AssetsPage, HoldingForm } from './pages/Assets'
-import { Login, Onboarding } from './pages/Auth'
+import { Denied, Login, Onboarding } from './pages/Auth'
 import { BudgetForm, CategoriesPage, FinanceInput, FinancePage } from './pages/Finance'
 import { GiftForm, GiftReturnForm, GiftsPage, SenderForm } from './pages/Gifts'
 import { HomePage, NotificationsPage } from './pages/Home'
 import { ReportsPage } from './pages/Reports'
 import {
-  AboutPage, BackupPage, ContactPage, GuidePage, NotificationSettings, PasswordPage, ProfilePage, RestorePage, SettingsPage,
+  AboutPage, BackupPage, GuidePage, NotificationSettings, PasswordPage, ProfilePage, RestorePage, SettingsPage,
 } from './pages/Settings'
 import { LifeEventForm, ScenarioForm, SimulationPage } from './pages/Simulation'
 
@@ -53,7 +53,6 @@ function Main() {
         <Route path="/settings/backup" element={<BackupPage />} />
         <Route path="/settings/restore" element={<RestorePage />} />
         <Route path="/settings/guide" element={<GuidePage />} />
-        <Route path="/settings/contact" element={<ContactPage />} />
         <Route path="/settings/about" element={<AboutPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
@@ -68,7 +67,7 @@ function Gate() {
   if (user === null) return <Login />
   return (
     <StoreProvider key={user.uid} user={user} loading={<Loading />} onboarding={<Onboarding user={user} />}
-      failed={(retry) => (
+      failed={(retry, denied) => denied ? <Denied email={user.email} /> : (
         <div className="center"><b>データを読み込めませんでした</b><p className="sub">通信状況を確認して、もう一度お試しください。</p>
           <button className="btn" onClick={retry}>再読み込み</button></div>
       )}>

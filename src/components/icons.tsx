@@ -43,7 +43,6 @@ export const Logout = line(<path d="M15 8.500V6.300a2.300 2.300 0 0 0-2.300-2.30
 export const Save = line(<><rect x="3.800" y="5" width="16.400" height="15.200" rx="2" /><path d="M8 5V3.300M16 5V3.300M12 8.500v6M9.300 12l2.700 2.700 2.700-2.700" /></>)
 export const Restore = line(<path d="M4 12.500a8 8 0 1 1 2.500 5.800M4 12.500l-1.500-2.600M4 12.500l2.700-1.300M12 9v4l2.500 1.500" />)
 export const Book = line(<><rect x="4" y="4" width="16" height="16" rx="1.500" /><path d="M8 4v16M12 9h4M12 12.500h4" /></>)
-export const Chat = line(<path d="M5.500 4h13A1.500 1.500 0 0 1 20 5.500v10a1.500 1.500 0 0 1-1.500 1.500H14l-2.500 3L9 17H5.500A1.500 1.500 0 0 1 4 15.500v-10A1.500 1.500 0 0 1 5.500 4zM8.500 9.500l3.500 2.500 3.500-2.500" />)
 export const GiftIcon = line(<path d="M4 9h16v3.500H4zM5.500 12.500v8h13v-8M12 9v11.500M12 9S7 9 7 6.200C7 3.500 11 3.600 12 9zM12 9s5 0 5-2.800C17 3.500 13 3.600 12 9z" />)
 export const Report = line(<path d="M4 4v16h16M8 16v-4M12 16V8M16 16v-6" />)
 export const Tag = line(<path d="M4 5.500A1.500 1.500 0 0 1 5.500 4H12l8 8-8 8-8-8zM8.200 8.200v.01" />)

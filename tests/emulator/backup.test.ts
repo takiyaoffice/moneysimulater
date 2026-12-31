@@ -58,15 +58,14 @@ describe('バックアップと復元', () => {
     await expect(runRestore(db, bucket, uid, rec.id)).rejects.toThrow()
     await expect(runRestore(db, bucket, uid, 'missing')).rejects.toThrow()
   })
-  it('30日分と、各月最初の自動分を12か月残す', async () => {
-    const now = Date.UTC(2026, 5, 30, 0)
-    const add = (id: string, iso: string, kind = 'auto', status = 'success') => at(`/backups/${id}`).set({ startedAt: Timestamp.fromMillis(Date.parse(iso)), kind, status })
-    await Promise.all([
-      add('recent', '2026-06-20T00:00:00Z'), add('manualRecent', '2026-06-21T00:00:00Z', 'manual'),
-      add('mar1', '2026-03-01T00:00:00Z'), add('mar2', '2026-03-02T00:00:00Z'), add('marManual', '2026-02-28T20:00:00Z', 'manual'),
-      add('feb1Failed', '2026-02-01T00:00:00Z', 'auto', 'failed'), add('feb2', '2026-02-02T00:00:00Z'), add('ancient', '2025-01-01T00:00:00Z'),
-    ])
-    expect(await prune(db, bucket, uid, now)).toBe(4)
-    expect((await db.collection(`users/${uid}/backups`).get()).docs.map((d: any) => d.id).sort()).toEqual(['feb2', 'manualRecent', 'mar1', 'recent'])
+  it('30日を過ぎたものだけを消す', async () => {
+    const now = Date.UTC(2026, 5, 30)
+    const add = (id: string, iso: string, kind = 'auto') => at(`/backups/${id}`).set({ startedAt: Timestamp.fromMillis(Date.parse(iso)), kind, status: 'success' })
+    await Promise.all([add('recent', '2026-06-20T00:00:00Z'), add('day30', '2026-05-31T00:00:00Z'), add('day31', '2026-05-30T00:00:00Z'), add('oldManual', '2026-01-01T00:00:00Z', 'manual')])
+    const file = bucket.file(`backups/${uid}/day31.json`)
+    await file.save('{}')
+    expect(await prune(db, bucket, uid, now)).toBe(2)
+    expect((await db.collection(`users/${uid}/backups`).get()).docs.map((d: any) => d.id).sort()).toEqual(['day30', 'recent'])
+    expect((await file.exists())[0]).toBe(false)
   })
 })

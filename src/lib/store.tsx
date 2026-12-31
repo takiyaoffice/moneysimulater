@@ -35,17 +35,17 @@ export function useStore() {
 }
 
 export function StoreProvider({ user, children, loading, onboarding, failed }: {
-  user: User; children: ReactNode; loading: ReactNode; onboarding: ReactNode; failed: (retry: () => void) => ReactNode
+  user: User; children: ReactNode; loading: ReactNode; onboarding: ReactNode; failed: (retry: () => void, denied: boolean) => ReactNode
 }) {
   // undefined = 未取得、null = 未登録
   const [profile, setProfile] = useState<Profile | null | undefined>(undefined)
   const [data, setData] = useState<Partial<AppData>>({})
-  const [error, setError] = useState(false)
+  const [error, setError] = useState<'denied' | 'failed' | null>(null)
   const [attempt, setAttempt] = useState(0)
 
   useEffect(() => {
-    setError(false)
-    const fail = (e: unknown) => { console.error(e); setError(true) }
+    setError(null)
+    const fail = (e: unknown) => { console.error(e); setError((e as { code?: string }).code === 'permission-denied' ? 'denied' : 'failed') }
     const root = doc(db, 'users', user.uid)
     const unsubs = [
       onSnapshot(root, { includeMetadataChanges: true }, (s) => {
@@ -66,7 +66,7 @@ export function StoreProvider({ user, children, loading, onboarding, failed }: {
     () => (profile && COLLECTIONS.every((c) => data[c]) ? ({ ...(data as AppData), user, profile } as Store) : null),
     [profile, data, user],
   )
-  if (error) return failed(() => setAttempt((n) => n + 1))
+  if (error) return failed(() => setAttempt((n) => n + 1), error === 'denied')
   if (profile === null) return onboarding
   if (!store) return loading
   return <Ctx.Provider value={store}>{children}</Ctx.Provider>

@@ -7,6 +7,7 @@
     "dev": "vite",
     "dev:emulator": "vite --mode emulator",
     "emulators": "firebase emulators:start --project demo-moneysimulater",
+    "emulators:allow": "curl -sS -X PATCH -H \"Authorization: Bearer owner\" -H \"Content-Type: application/json\" -d \"{}\" \"http://127.0.0.1:8080/v1/projects/demo-moneysimulater/databases/(default)/documents/allowedUsers/example@gmail.com\"",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tests/emulator",
     "test": "vitest run tests/unit",

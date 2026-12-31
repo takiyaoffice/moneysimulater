@@ -41,6 +41,15 @@ const userDocs = async (c) => (await adb.collection(`users/${uid}/${c}`).get()).
 let uid = ''
 
 try {
+  await step('許可されていないアカウントは利用できない', async () => {
+    await go('/'); await tap('Googleでログイン')
+    await see('このアカウントでは利用できません')
+    assert.equal((await adb.collection('users').get()).size, 0)
+    await adb.doc('allowedUsers/example@gmail.com').set({})
+    await tap('別のアカウントでログイン')
+    await page.getByRole('button', { name: 'Googleでログイン' }).waitFor()
+    errors.length = 0 // 拒否されたときの想定内のログ
+  })
   await step('Google アカウントでログインし、初回登録できる', async () => {
     await go('/')
     await page.getByRole('button', { name: 'Googleでログイン' }).waitFor()

@@ -11,9 +11,14 @@ setGlobalOptions({ region: 'asia-northeast1', maxInstances: 2, memory: '512MiB' 
 
 const deps = () => ({ db: getFirestore(), bucket: getStorage().bucket() })
 
-function requireUid(req: CallableRequest<unknown>): string {
+async function requireUid(req: CallableRequest<unknown>): Promise<string> {
   if (!req.auth || req.auth.token.firebase?.sign_in_provider !== 'google.com') {
     throw new HttpsError('unauthenticated', 'ログインが必要です')
+  }
+  // Firestore の Security Rules と同じ許可リストで判定する
+  const { email, email_verified } = req.auth.token
+  if (!email || !email_verified || !(await getFirestore().doc(`allowedUsers/${email}`).get()).exists) {
+    throw new HttpsError('permission-denied', 'このアカウントでは利用できません')
   }
   return req.auth.uid
 }
@@ -38,7 +43,7 @@ export const scheduledBackup = onSchedule(
 )
 
 export const createBackup = onCall({ timeoutSeconds: 300 }, async (req) => {
-  const uid = requireUid(req)
+  const uid = await requireUid(req)
   const { db, bucket } = deps()
   try {
     return await runBackup(db, bucket, uid, 'manual')
@@ -49,7 +54,7 @@ export const createBackup = onCall({ timeoutSeconds: 300 }, async (req) => {
 })
 
 export const restoreBackup = onCall<{ backupId?: unknown }>({ timeoutSeconds: 540 }, async (req) => {
-  const uid = requireUid(req)
+  const uid = await requireUid(req)
   const id = req.data?.backupId
   if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) throw new HttpsError('invalid-argument', 'バックアップの指定が正しくありません')
   const { db, bucket } = deps()

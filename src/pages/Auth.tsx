@@ -2,8 +2,8 @@ import type { User } from 'firebase/auth'
 import { useState } from 'react'
 import { AmountField, PercentField, TextField } from '../components/forms'
 import { Google, TypeIcon } from '../components/icons'
-import { useAction } from '../components/ui'
-import { signIn } from '../lib/firebase'
+import { useAction, useFeedback } from '../components/ui'
+import { logOut, signIn } from '../lib/firebase'
 import { createProfile } from '../lib/store'
 
 export function Login() {
@@ -31,6 +31,15 @@ export function Login() {
         <p className="note">データはログインした本人だけが閲覧・編集できます。</p>
       </div>
     </main>
+  )
+}
+
+/** 許可リストに無い Google アカウントでログインしたとき */
+export function Denied({ email }: { email: string | null }) {
+  const { toast } = useFeedback()
+  return (
+    <main className="center"><b>このアカウントでは利用できません</b><p className="sub">{email}<br />利用を許可された Google アカウントでログインしてください。</p>
+      <button className="btn" onClick={() => logOut().catch((e) => toast(e instanceof Error ? e.message : 'ログアウトできませんでした', true))}>別のアカウントでログイン</button></main>
   )
 }
 

@@ -18,6 +18,8 @@ npx firebase use --add       # 作成したプロジェクトを選ぶ
 npm run deploy
 ```
 
+6. **利用者を登録する**：Firestore Database の「データ」で、コレクション `allowedUsers` を作り、**ドキュメント ID に自分の Gmail アドレス（小文字）** を入れて保存する（フィールドは空でよい）。登録するまで、自分を含め誰も利用できない。このリポジトリは公開されているため、メールアドレスはコードに書かないこと。
+
 `VITE_FIREBASE_AUTH_DOMAIN` は、公開する URL のドメイン（例：`<プロジェクトID>.web.app`）にする。iPhone でポップアップが使えないときのログイン（リダイレクト方式）に必要。その場合は Google Cloud コンソールの OAuth クライアントで、承認済みのリダイレクト URI に `https://<プロジェクトID>.web.app/__/auth/handler` を追加する。
 
 公開後、iPhone の Safari で開き、共有 →「ホーム画面に追加」。
@@ -26,6 +28,7 @@ npm run deploy
 
 ```sh
 npm run emulators       # Firebase エミュレーター（Java 25 以上が必要）
+npm run emulators:allow # 別のターミナルで。擬似ユーザーの利用を許可
 npm run dev:emulator    # 別のターミナルで。ログインは擬似ユーザー
 ```
 
@@ -38,7 +41,7 @@ npm run dev:emulator    # 別のターミナルで。ログインは擬似ユー
 
 ## バックアップと復元
 
-- 毎日 03:00 に自動保存。30 日分と、各月最初の自動分を 12 か月保持する。
+- 毎日 03:00 に自動保存。30 日分を保持する。
 - アプリの「その他」→「データのバックアップ」で成功・失敗を確認、「データの復元」で戻せる。復元の直前に、その時点の状態を自動で退避する。
 - アプリが使えない場合は、Storage の `backups/<uid>/<id>.json` に全データが JSON で残っている。
 - プロジェクト全体の障害にも備えるなら、Firestore 標準のバックアップを併用する：

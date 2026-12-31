@@ -5,7 +5,9 @@ service cloud.firestore {
     function isOwner(uid) {
       return request.auth != null
         && request.auth.uid == uid
-        && request.auth.token.firebase.sign_in_provider == 'google.com';
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/allowedUsers/$(request.auth.token.email));
     }
     function incoming() { return request.resource.data; }
 
@@ -25,6 +27,9 @@ service cloud.firestore {
     function month(v) { return v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])$'); }
     function date(v) { return v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])-[0-3][0-9]$'); }
     function smallMap(v, max) { return v is map && v.size() <= max; }
+
+    // 利用を許可する Google アカウント（ドキュメント ID ＝ メールアドレス）。Firebase コンソールからのみ編集する
+    match /allowedUsers/{email} { allow read, write: if false; }
 
     match /users/{uid} {
       allow read: if isOwner(uid);

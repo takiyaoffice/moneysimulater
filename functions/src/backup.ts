@@ -9,8 +9,7 @@ export const COLLECTIONS = [
   'monthlyFinances', 'budgets', 'assets', 'liabilities', 'lifeEvents', 'simulationScenarios', 'giftSenders', 'gifts',
 ] as const
 const VERSION = 1
-const DAILY_DAYS = 30
-const MONTHLY_DAYS = 366
+const RETENTION_DAYS = 30
 const DAY = 86_400_000
 
 interface BackupFile {
@@ -67,25 +66,15 @@ export async function runBackup(db: Firestore, bucket: Bucket, uid: string, kind
   }
 }
 
-const jstMonth = (t: Timestamp) => new Date(t.toMillis() + 9 * 3_600_000).toISOString().slice(0, 7)
-
-/** 30 日を過ぎたものを消す。各月で最初に成功した自動バックアップは 12 か月残す */
+/** 保存期間を過ぎたものを消す。バックアップの成功後にだけ呼ぶこと（失敗が続く間に古い控えを失わないため） */
 export async function prune(db: Firestore, bucket: Bucket, uid: string, now = Date.now()) {
-  const snap = await backupsOf(db, uid).orderBy('startedAt').get()
-  const keptMonths = new Set<string>()
-  let deleted = 0
+  const limit = Timestamp.fromMillis(now - RETENTION_DAYS * DAY)
+  const snap = await backupsOf(db, uid).where('startedAt', '<', limit).get()
   for (const d of snap.docs) {
-    const { startedAt, status, kind } = d.data() as { startedAt: Timestamp; status: string; kind: string }
-    const age = (now - startedAt.toMillis()) / DAY
-    const month = jstMonth(startedAt)
-    const isMonthly = status === 'success' && kind === 'auto' && !keptMonths.has(month)
-    if (isMonthly) keptMonths.add(month)
-    if (age <= DAILY_DAYS || (isMonthly && age <= MONTHLY_DAYS)) continue
     await bucket.file(pathOf(uid, d.id)).delete({ ignoreNotFound: true })
     await d.ref.delete()
-    deleted++
   }
-  return deleted
+  return snap.size
 }
 
 export async function runRestore(db: Firestore, bucket: Bucket, uid: string, backupId: string) {
