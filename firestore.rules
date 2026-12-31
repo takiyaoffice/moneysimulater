@@ -1,0 +1,136 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null
+        && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function incoming() { return request.resource.data; }
+
+    // 全ドキュメント共通の項目を検証する
+    function validBase(uid, fields) {
+      return incoming().keys().hasOnly(fields.concat(['ownerUid', 'visibility', 'createdAt', 'updatedAt']))
+        && incoming().ownerUid == uid
+        && incoming().visibility in ['private', 'shared']
+        && incoming().updatedAt == request.time
+        && (resource == null
+          ? incoming().createdAt == request.time
+          : incoming().createdAt == resource.data.createdAt);
+    }
+    function yen(v) { return v is int && v >= 0 && v <= 1000000000000; }
+    function text(v, max) { return v is string && v.size() <= max; }
+    function name(v) { return text(v, 100) && v.size() > 0; }
+    function month(v) { return v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])$'); }
+    function date(v) { return v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])-[0-3][0-9]$'); }
+    function smallMap(v, max) { return v is map && v.size() <= max; }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && validBase(uid, ['displayName', 'annualSavingsGoal', 'savingsRateGoal', 'incomeCategories', 'expenseCategories', 'notifications'])
+        && incoming().visibility == 'private'
+        && name(incoming().displayName)
+        && yen(incoming().annualSavingsGoal)
+        && incoming().savingsRateGoal is number && incoming().savingsRateGoal >= 0 && incoming().savingsRateGoal <= 100
+        && incoming().incomeCategories is list && incoming().incomeCategories.size() <= 100
+        && incoming().expenseCategories is list && incoming().expenseCategories.size() <= 100
+        && smallMap(incoming().notifications, 10);
+
+      match /monthlyFinances/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validBase(uid, ['month', 'incomes', 'expenses', 'incomeTotal', 'expenseTotal', 'memo'])
+          && month(incoming().month)
+          && id == incoming().month + '_' + incoming().visibility
+          && smallMap(incoming().incomes, 100) && smallMap(incoming().expenses, 100)
+          && yen(incoming().incomeTotal) && yen(incoming().expenseTotal)
+          && text(incoming().memo, 2000);
+      }
+
+      match /budgets/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validBase(uid, ['month', 'incomeTarget', 'expenseBudget', 'savingsTarget'])
+          && month(incoming().month)
+          && id == incoming().month + '_' + incoming().visibility
+          && yen(incoming().incomeTarget) && yen(incoming().expenseBudget) && yen(incoming().savingsTarget);
+      }
+
+      function validHolding(types) {
+        return validBase(uid, ['name', 'type', 'amount', 'balances', 'institution', 'valuationDate', 'memo'])
+          && name(incoming().name)
+          && incoming().type in types
+          && yen(incoming().amount)
+          && smallMap(incoming().balances, 1200)
+          && text(incoming().institution, 100)
+          && date(incoming().valuationDate)
+          && text(incoming().memo, 2000);
+      }
+      match /assets/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validHolding(['deposit', 'cash', 'securities', 'nisa', 'otherInvestment', 'house', 'car', 'other']);
+      }
+      match /liabilities/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validHolding(['mortgage', 'carLoan', 'cardLoan', 'otherLoan']);
+      }
+
+      match /lifeEvents/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validBase(uid, ['name', 'month', 'amount', 'direction', 'memo'])
+          && name(incoming().name) && month(incoming().month) && yen(incoming().amount)
+          && incoming().direction in ['income', 'expense']
+          && text(incoming().memo, 2000);
+      }
+
+      match /simulationScenarios/{id} {
+        allow read: if isOwner(uid);
+        allow delete: if isOwner(uid) && id != 'base';
+        // 1 シナリオに個人・共有の両条件を持つ。所有区分としては private 固定
+        allow create, update: if isOwner(uid)
+          && validBase(uid, ['name', 'private', 'shared', 'returnRate', 'inflationRate', 'excludedEventIds'])
+          && incoming().visibility == 'private'
+          && name(incoming().name)
+          && smallMap(incoming().private, 20) && smallMap(incoming().shared, 20)
+          && incoming().returnRate is number && incoming().returnRate >= -50 && incoming().returnRate <= 50
+          && incoming().inflationRate is number && incoming().inflationRate >= -50 && incoming().inflationRate <= 50
+          && incoming().excludedEventIds is list && incoming().excludedEventIds.size() <= 500;
+      }
+
+      match /giftSenders/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validBase(uid, ['name', 'kind', 'memo'])
+          && incoming().visibility == 'shared'
+          && name(incoming().name)
+          && incoming().kind in ['individual', 'couple', 'family', 'other']
+          && text(incoming().memo, 2000);
+      }
+
+      match /gifts/{id} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validBase(uid, ['senderId', 'eventName', 'receivedDate', 'amount', 'item', 'memo', 'returnStatus', 'returnItem', 'returnAmount', 'returnDate'])
+          && incoming().visibility == 'shared'
+          && name(incoming().senderId) && name(incoming().eventName)
+          && date(incoming().receivedDate) && yen(incoming().amount)
+          && text(incoming().item, 500) && text(incoming().memo, 2000)
+          && incoming().returnStatus in ['pending', 'done']
+          && text(incoming().returnItem, 500) && yen(incoming().returnAmount)
+          && (incoming().returnDate == '' || date(incoming().returnDate))
+          && (incoming().returnStatus == 'pending' || incoming().returnDate != '');
+      }
+
+      // 作成・更新は Cloud Functions のみ
+      match /backups/{id} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+    }
+  }
+}

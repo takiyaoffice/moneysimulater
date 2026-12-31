@@ -1,0 +1,7 @@
+rules_version = '2';
+// バックアップの読み書きは Cloud Functions（Admin SDK）だけが行う
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} { allow read, write: if false; }
+  }
+}

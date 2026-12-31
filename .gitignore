@@ -1,0 +1,15 @@
+node_modules
+dist
+lib/
+!src/lib/
+functions/lib/
+.env
+.env.local
+.env.production
+.env.*.local
+.firebase/
+.firebaserc
+*-debug.log
+e2e/screenshots/
+.DS_Store
+dist-e2e
