@@ -23,6 +23,10 @@ npm run deploy
 
 公開後、iPhone の Safari で開き、共有 →「ホーム画面に追加」。
 
+## パソコンなしで公開する（GitHub Actions）
+
+Firebase コンソールの「プロジェクトの設定」→「サービス アカウント」で秘密鍵を生成し、JSON の中身を GitHub の Settings → Secrets and variables → Actions に `FIREBASE_SERVICE_ACCOUNT` という名前で登録する。以後、`main` か作業ブランチへのプッシュで自動的に公開される。鍵はリポジトリにもチャットにも貼らないこと。
+
 ## 開発
 
 ```sh

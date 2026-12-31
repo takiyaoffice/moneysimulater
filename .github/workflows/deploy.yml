@@ -1,0 +1,65 @@
+name: 公開
+
+on:
+  push:
+    branches: [main, claude/laughing-ramanujan-ipqx5h]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - name: 鍵の登録を確認
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::Secrets に FIREBASE_SERVICE_ACCOUNT が無いため、公開は行いません（テストのみ）"
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      # 鍵を置く前に、インストールとテストを済ませる
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - name: 鍵を準備
+        if: env.HAS_KEY == 'true'
+        env:
+          KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          umask 077
+          printf '%s' "$KEY" > "$RUNNER_TEMP/key.json"
+          node -e '
+            let k
+            try { k = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")) } catch { k = {} }
+            if (k.type !== "service_account" || !/^[a-z0-9-]+$/.test(k.project_id || "")) {
+              console.error("::error::FIREBASE_SERVICE_ACCOUNT の内容が正しくありません。JSON ファイルの中身を { から } まで全部貼り付けてください")
+              process.exit(1)
+            }
+            require("fs").appendFileSync(process.env.GITHUB_ENV, "PROJECT_ID=" + k.project_id + "\n")
+          ' "$RUNNER_TEMP/key.json"
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/key.json" >> "$GITHUB_ENV"
+      - name: アプリの接続設定を取得
+        if: env.HAS_KEY == 'true'
+        run: |
+          npx firebase apps:sdkconfig WEB --project "$PROJECT_ID" --non-interactive --json > "$RUNNER_TEMP/web.json" || { cat "$RUNNER_TEMP/web.json"; exit 1; }
+          node scripts/write-env.mjs "$RUNNER_TEMP/web.json" .env.local
+      - name: ビルド
+        if: env.HAS_KEY == 'true'
+        run: npm run build
+      - name: Firebase へ公開
+        if: env.HAS_KEY == 'true'
+        run: npx firebase deploy --only firestore:rules,hosting --project "$PROJECT_ID" --non-interactive
+      - name: 鍵を消す
+        if: always()
+        run: rm -f "$RUNNER_TEMP/key.json"
