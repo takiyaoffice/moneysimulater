@@ -10,7 +10,7 @@ import { GiftForm, GiftReturnForm, GiftsPage, SenderForm } from './pages/Gifts'
 import { HomePage, NotificationsPage } from './pages/Home'
 import { ReportsPage } from './pages/Reports'
 import {
-  AboutPage, BackupPage, GuidePage, NotificationSettings, PasswordPage, ProfilePage, RestorePage, SettingsPage,
+  AboutPage, GuidePage, NotificationSettings, PasswordPage, ProfilePage, SettingsPage,
 } from './pages/Settings'
 import { LifeEventForm, ScenarioForm, SimulationPage } from './pages/Simulation'
 
@@ -50,8 +50,6 @@ function Main() {
         <Route path="/settings/profile" element={<ProfilePage />} />
         <Route path="/settings/notifications" element={<NotificationSettings />} />
         <Route path="/settings/password" element={<PasswordPage />} />
-        <Route path="/settings/backup" element={<BackupPage />} />
-        <Route path="/settings/restore" element={<RestorePage />} />
         <Route path="/settings/guide" element={<GuidePage />} />
         <Route path="/settings/about" element={<AboutPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

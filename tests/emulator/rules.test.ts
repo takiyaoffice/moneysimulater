@@ -61,9 +61,7 @@ describe('アクセス権限', () => {
     await assertFails(setDoc(doc(stranger, 'allowedUsers/stranger@example.com'), {}))
     await assertFails(getDoc(doc(me, 'allowedUsers/me@example.com')))
   })
-  it('バックアップ記録は閲覧のみ、未定義の場所は使えない', async () => {
-    await assertSucceeds(getDocs(collection(me, 'users/me/backups')))
-    await assertFails(setDoc(doc(me, 'users/me/backups/x'), { status: 'success' }))
+  it('未定義の場所は使えない', async () => {
     await assertFails(setDoc(doc(me, 'users/me/unknown/x'), base()))
     await assertFails(getDoc(doc(me, 'anything/x')))
   })

@@ -8,7 +8,7 @@ import { auth, db } from './firebase'
 import type { AppData, Entity, Input, Profile, WritableCollection } from './types'
 
 const COLLECTIONS = [
-  'monthlyFinances', 'budgets', 'assets', 'liabilities', 'lifeEvents', 'simulationScenarios', 'giftSenders', 'gifts', 'backups',
+  'monthlyFinances', 'budgets', 'assets', 'liabilities', 'lifeEvents', 'simulationScenarios', 'giftSenders', 'gifts',
 ] as const satisfies readonly (keyof AppData)[]
 
 function fromSnapshot<T>(snap: DocumentSnapshot<DocumentData>): T {
@@ -135,7 +135,7 @@ export function createProfile(p: { displayName: string; annualSavingsGoal: numbe
   batch.set(doc(db, 'users', uid()), {
     ...p,
     incomeCategories: DEFAULT_INCOME, expenseCategories: DEFAULT_EXPENSE,
-    notifications: { monthlyInput: true, giftReturn: true, backup: true },
+    notifications: { monthlyInput: true, giftReturn: true },
     ownerUid: uid(), visibility: 'private', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
   })
   return settle(batch.commit())

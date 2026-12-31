@@ -9,16 +9,11 @@
 | グラフ | 自作 SVG | 添付デザインの再現とバンドル削減のため |
 | 認証 | Firebase Authentication（Google のみ） | |
 | DB | Cloud Firestore（端末キャッシュ有効） | オフライン入力も接続時に同期 |
-| サーバー処理 | Cloud Functions v2（東京リージョン） | バックアップ・復元 |
-| 定期実行 | Cloud Scheduler（`onSchedule`） | 毎日 03:00 JST |
-| 保存先 | Cloud Storage | クライアントからは一切アクセス不可 |
 
 ```
 iPhone(PWA) ── Google認証 ──> Firebase Auth
    │ 読み書き（Security Rules で本人のみ）
-   ├──> Firestore users/{uid}/...
-   └──> Functions createBackup / restoreBackup ──> Cloud Storage backups/{uid}/...
-Cloud Scheduler ──> Functions scheduledBackup ──┘
+   └──> Firestore users/{uid}/...
 ```
 
 ## 2. 画面と遷移
@@ -60,7 +55,6 @@ Cloud Scheduler ──> Functions scheduledBackup ──┘
 | `giftSenders` | 名前、区分、メモ |
 | `gifts` | 贈り主ID、受取情報、お返し情報 |
 | `allowedUsers/{メール}`（最上位） | 利用を許可する Google アカウント |
-| `backups` | 状態、種別、件数、サイズ、エラー（書込はサーバーのみ） |
 
 ### 原案からの変更点
 - **`giftReturns` は `gifts` に統合**：受取とお返しは 1 対 1 で、分けると片方だけ更新される不整合が起き得るため。
@@ -85,19 +79,13 @@ Cloud Scheduler ──> Functions scheduledBackup ──┘
 - ライフイベント：翌月から 60 か月以内のものを反映。
 
 ## 6. 認証・権限
-- Firestore / Functions とも「Google でログイン済み」かつ「許可リストに登録済み」かつ「パスの uid が本人」のみ許可。それ以外は全拒否。
+- 「Google でログイン済み」かつ「許可リストに登録済み」かつ「パスの uid が本人」のみ許可。それ以外は全拒否。
 - 許可リストは `allowedUsers/{メールアドレス}`。アプリからは読み書きできず、Firebase コンソールでのみ編集する。
 - ルールで型・金額範囲・項目名・`visibility`・作成日時の不変・更新日時=サーバー時刻を検証。
 - 将来の夫婦共有は、`visibility == 'shared'` を条件に読み取りを広げれば対応できる。
 
 ## 7. バックアップ
-| 項目 | 内容 |
-|---|---|
-| 頻度 | 毎日 03:00 JST ＋ 画面から手動 |
-| 保存期間 | 30 日分（新しいバックアップが成功したときだけ古いものを消す） |
-| 確認 | 「データのバックアップ」で成功/失敗を表示。失敗はホームのベルにも表示 |
-| 復元 | 「データの復元」で選択。直前の状態を自動で退避してから置き換える |
-| 費用 | 個人利用のデータ量では無料枠内に収まる見込み（Blaze プランへの登録は必要） |
+実装しない（利用者の判断）。サーバー処理が不要になり、無料の Spark プランで動く。誤って削除したデータは復元できない。
 
 ## 8. コンポーネントとトークン
 - 色・角丸・影・文字サイズは `src/styles.css` の `:root` に集約（値は添付画像から採取）。

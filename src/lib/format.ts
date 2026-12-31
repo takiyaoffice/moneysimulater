@@ -28,8 +28,6 @@ export const monthLabel = (month: string) => `${month.slice(0, 4)}年${Number(mo
 export const shortMonth = (month: string) => `${Number(month.slice(5, 7))}月`
 export const dateLabel = (d: string) => `${monthLabel(d)}${Number(d.slice(8, 10))}日`
 export const slashDate = (d: string) => d.replaceAll('-', '/')
-export const dateTimeLabel = (d: Date | null) =>
-  d ? `${slashDate(toDate(d))} ${pad(d.getHours())}:${pad(d.getMinutes())}` : '—'
 export function monthRange(month: string) {
   const [y, m] = month.split('-').map(Number)
   return `${m}月1日〜${m}月${new Date(y, m, 0).getDate()}日`

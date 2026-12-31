@@ -6,7 +6,7 @@ import { chromium } from 'playwright'
 import { build, preview } from 'vite'
 import { designData } from './design-data.mjs'
 
-const require = createRequire(new URL('../functions/package.json', import.meta.url))
+const require = createRequire(import.meta.url)
 const { initializeApp } = require('firebase-admin/app')
 const { getFirestore, FieldValue } = require('firebase-admin/firestore')
 process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080'
@@ -46,7 +46,7 @@ try {
     await see('このアカウントでは利用できません')
     assert.equal((await adb.collection('users').get()).size, 0)
     await adb.doc('allowedUsers/example@gmail.com').set({})
-    await tap('別のアカウントでログイン')
+    await Promise.all([page.waitForEvent('load'), tap('別のアカウントでログイン')])
     await page.getByRole('button', { name: 'Googleでログイン' }).waitFor()
     errors.length = 0 // 拒否されたときの想定内のログ
   })
@@ -170,17 +170,9 @@ try {
     }
     assert.fail('送信されませんでした')
   })
-  await step('バックアップし、変更後に復元できる', async () => {
-    await go('/settings/backup'); await tap('今すぐバックアップ'); await page.getByText('バックアップしました', { exact: true }).waitFor({ timeout: 30000 }); await see('成功')
-    await adb.doc(`users/${uid}`).update({ displayName: '変更後' })
-    for (const d of (await adb.collection(`users/${uid}/assets`).get()).docs) await d.ref.delete()
-    await go('/settings/restore'); await page.getByRole('button', { name: /手動/ }).click(); await tap('復元する')
-    await page.getByText(/件を復元しました/).waitFor({ timeout: 30000 })
-    assert.equal((await userDocs('assets')).length, 2)
-    await go('/settings'); await see('山田 太郎')
-  })
   await step('ログアウトすると、端末にデータが残らない', async () => {
-    await go('/settings'); await tap('ログアウト'); await page.getByRole('dialog').getByRole('button', { name: 'ログアウト' }).click()
+    await go('/settings'); await tap('ログアウト'); // ログアウト後の自動再読み込みまで待つ
+    await Promise.all([page.waitForEvent('load'), page.getByRole('dialog').getByRole('button', { name: 'ログアウト' }).click()])
     await page.getByRole('button', { name: 'Googleでログイン' }).waitFor()
     assert.equal(await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith('draft:')).length), 0)
   })
@@ -201,7 +193,7 @@ try {
     home: '/', finance: '/finance', assets: '/assets', simulation: '/simulation', 'asset-form': '/assets/new', gifts: '/gifts', reports: '/reports', settings: '/settings',
     'finance-input': '/finance/input', budget: '/finance?tab=budget', 'budget-form': '/finance/budget', history: '/finance?tab=history', 'assets-list': '/assets?tab=assets', trend: '/assets?tab=trend',
     'simulation-result': '/simulation?tab=result', scenario: '/simulation/scenario/base', event: '/simulation/event/new', 'gifts-pending': '/gifts?tab=pending', senders: '/gifts?tab=senders',
-    'gift-form': '/gifts/new', 'gift-return': '/gifts/g1/return', 'reports-assets': '/reports?tab=assets', 'reports-rate': '/reports?tab=rate', backup: '/settings/backup', notifications: '/notifications',
+    'gift-form': '/gifts/new', 'gift-return': '/gifts/g1/return', 'reports-assets': '/reports?tab=assets', 'reports-rate': '/reports?tab=rate', notifications: '/notifications',
   }
   await step('全画面が 390px・320px で横にはみ出さない', async () => {
     for (const [name, path] of Object.entries(screens)) {

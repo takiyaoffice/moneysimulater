@@ -40,8 +40,6 @@ export const Pencil = line(<path d="m5 15.800 9.900-10.900a1.900 1.900 0 0 1 2.7
 export const User = line(<><rect x="4" y="3.500" width="16" height="17" rx="7" /><path d="M9.200 10v.8M14.800 10v.8M9.500 14.500a4 4 0 0 0 5 0" /></>)
 export const Lock = line(<><rect x="4" y="9" width="16" height="11.500" rx="4.500" /><path d="M8 9V7.500a4 4 0 0 1 8 0V9M12 13.500v2.500" /></>)
 export const Logout = line(<path d="M15 8.500V6.300a2.300 2.300 0 0 0-2.300-2.300H6.300A2.300 2.300 0 0 0 4 6.300v11.400A2.300 2.300 0 0 0 6.300 20h6.400a2.300 2.300 0 0 0 2.300-2.300v-2.200M10.500 12H21M18 9l3 3-3 3" />)
-export const Save = line(<><rect x="3.800" y="5" width="16.400" height="15.200" rx="2" /><path d="M8 5V3.300M16 5V3.300M12 8.500v6M9.300 12l2.700 2.700 2.700-2.700" /></>)
-export const Restore = line(<path d="M4 12.500a8 8 0 1 1 2.500 5.800M4 12.500l-1.500-2.600M4 12.500l2.700-1.300M12 9v4l2.500 1.500" />)
 export const Book = line(<><rect x="4" y="4" width="16" height="16" rx="1.500" /><path d="M8 4v16M12 9h4M12 12.500h4" /></>)
 export const GiftIcon = line(<path d="M4 9h16v3.500H4zM5.500 12.500v8h13v-8M12 9v11.500M12 9S7 9 7 6.200C7 3.500 11 3.600 12 9zM12 9s5 0 5-2.800C17 3.500 13 3.600 12 9z" />)
 export const Report = line(<path d="M4 4v16h16M8 16v-4M12 16V8M16 16v-6" />)

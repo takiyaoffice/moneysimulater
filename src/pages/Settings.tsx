@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { AmountField, PercentField, TextField } from '../components/forms'
-import { Bell, Book, Chevron, GiftIcon, Info, Lock, Logout, Person, Report, Restore, Save, Tag, User } from '../components/icons'
-import { BackHeader, Empty, Header, useAction, useFeedback, useGoBack } from '../components/ui'
-import { dateTimeLabel } from '../lib/format'
-import { createBackup, logOut, restoreBackup } from '../lib/firebase'
+import { Bell, Book, Chevron, GiftIcon, Info, Lock, Logout, Person, Report, Tag, User } from '../components/icons'
+import { BackHeader, Header, useAction, useFeedback, useGoBack } from '../components/ui'
+import { logOut } from '../lib/firebase'
 import { updateProfile, useStore } from '../lib/store'
-import type { Backup, Profile } from '../lib/types'
+import type { Profile } from '../lib/types'
 import pkg from '../../package.json'
 
 const Item = ({ to, icon, children }: { to: string; icon: React.ReactNode; children: string }) => <Link to={to}>{icon}{children}<span className="chev"><Chevron /></span></Link>
@@ -27,8 +26,6 @@ export function SettingsPage() {
         <h2 className="section-title">アカウント</h2>
         <div className="card menu"><Item to="/settings/profile" icon={<User />}>プロフィール設定</Item><Item to="/finance/categories" icon={<Tag />}>カテゴリ設定</Item><Item to="/settings/notifications" icon={<Bell size={24} />}>通知設定</Item><Item to="/settings/password" icon={<Lock />}>パスワード設定</Item>
           <button onClick={out}><Logout />ログアウト<span className="chev"><Chevron /></span></button></div>
-        <h2 className="section-title">データ・バックアップ</h2>
-        <div className="card menu"><Item to="/settings/backup" icon={<Save />}>データのバックアップ</Item><Item to="/settings/restore" icon={<Restore />}>データの復元</Item></div>
         <h2 className="section-title">その他</h2>
         <div className="card menu"><Item to="/settings/guide" icon={<Book />}>使い方ガイド</Item><Item to="/settings/about" icon={<Info />}>アプリについて</Item></div>
       </div>
@@ -58,7 +55,7 @@ export function ProfilePage() {
   )
 }
 const NOTICES: [keyof Profile['notifications'], string, string][] = [
-  ['monthlyInput', '収支の未入力', '先月分と、25日以降の今月分'], ['giftReturn', 'お返しの未対応', '対応していないお返しがあるとき'], ['backup', 'バックアップの失敗', '直近のバックアップが失敗したとき'],
+  ['monthlyInput', '収支の未入力', '先月分と、25日以降の今月分'], ['giftReturn', 'お返しの未対応', '対応していないお返しがあるとき'],
 ]
 export function NotificationSettings() {
   const { notifications } = useStore().profile
@@ -74,49 +71,6 @@ export function PasswordPage() {
   return (
     <Page title="パスワード設定"><div className="stack guide"><p>このアプリは Google アカウントでログインするため、専用のパスワードはありません。パスワードや2段階認証は、Google アカウントの画面で変更できます。</p>
       <a className="btn" href="https://myaccount.google.com/security" target="_blank" rel="noopener noreferrer">Google アカウントを開く</a></div></Page>
-  )
-}
-
-// ---- バックアップ ----
-const KIND = { auto: '自動', manual: '手動', 'pre-restore': '復元前の退避' }
-/** サーバー処理が途中で落ちると running のまま残るため、上限時間を過ぎたら失敗とみなす */
-const statusOf = (b: Backup) => (b.status === 'running' && Date.now() - (b.startedAt?.getTime() ?? 0) > 10 * 60_000 ? 'failed' : b.status)
-const STATUS = { running: '実行中', success: '成功', failed: '失敗' }
-const useBackups = () => [...useStore().backups].sort((a, b) => (b.startedAt?.getTime() ?? 0) - (a.startedAt?.getTime() ?? 0))
-
-export function BackupPage() {
-  const list = useBackups()
-  const { toast } = useFeedback()
-  const [busy, setBusy] = useState(false)
-  const go = async () => {
-    setBusy(true)
-    try { await createBackup(); toast('バックアップしました') } catch (e) { console.error(e); toast('バックアップに失敗しました。通信状況を確認してください。', true) } finally { setBusy(false) }
-  }
-  return (
-    <Page title="データのバックアップ"><div className="stack">
-      <p className="note">毎日午前3時ごろに自動でバックアップします。30日分を保存します。</p>
-      <button className="btn" disabled={busy} onClick={go}>{busy ? 'バックアップ中…' : '今すぐバックアップ'}</button>
-      {list.length ? <div className="card" style={{ padding: '4px 18px' }}>{list.map((b) => {
-        const st = statusOf(b)
-        return <div className="item" key={b.id}><span className="grow"><b>{dateTimeLabel(b.startedAt)}</b><span className="note">{KIND[b.kind]}{st === 'success' && `・${b.docCount}件・${Math.max(1, Math.round(b.sizeBytes / 1024))}KB`}</span></span><span className={`tag${st === 'failed' ? ' pending' : ''}`}>{STATUS[st]}</span></div>
-      })}</div> : <Empty title="まだバックアップがありません" />}
-    </div></Page>
-  )
-}
-export function RestorePage() {
-  const list = useBackups().filter((b) => b.status === 'success')
-  const { toast, confirm } = useFeedback()
-  const [busy, setBusy] = useState('')
-  const go = async (b: Backup) => {
-    if (!(await confirm({ title: 'この時点に戻しますか？', ok: '復元する', danger: true, body: `${dateTimeLabel(b.startedAt)} の内容に置き換えます。それ以降の入力は消えますが、現在の状態は自動で退避するので、あとから戻せます。` }))) return
-    setBusy(b.id)
-    try { const r = await restoreBackup({ backupId: b.id }); toast(`${r.data.docCount}件を復元しました`) } catch (e) { console.error(e); toast('復元に失敗しました。もう一度実行するか、「復元前の退避」から戻してください。', true) } finally { setBusy('') }
-  }
-  return (
-    <Page title="データの復元">{busy && <p className="banner" role="status" style={{ padding: 14, marginBottom: 14 }}>復元しています。画面を閉じずにお待ちください…</p>}
-      {list.length ? <div className="stack"><p className="note">戻したい日時を選んでください。</p><div className="card" style={{ padding: '4px 18px' }}>{list.map((b) => (
-        <button className="item" key={b.id} disabled={!!busy} onClick={() => go(b)}><span className="grow"><b>{dateTimeLabel(b.startedAt)}</b><span className="note">{KIND[b.kind]}・{b.docCount}件</span></span><Chevron /></button>
-      ))}</div></div> : <Empty title="復元できるバックアップがありません" action="バックアップする" to="/settings/backup" />}</Page>
   )
 }
 

@@ -74,8 +74,6 @@ export function useNotices(): Notice[] {
   }
   const pending = giftSummary(s.gifts).pendingCount
   if (n.giftReturn && pending) out.push({ text: `お返しが未対応のものが${pending}件あります`, to: '/gifts?tab=pending' })
-  const latest = [...s.backups].sort((a, b) => (b.startedAt?.getTime() ?? 0) - (a.startedAt?.getTime() ?? 0))[0]
-  if (n.backup && latest?.status === 'failed') out.push({ text: '直近のバックアップに失敗しました', to: '/settings/backup' })
   return out
 }
 export function NotificationsPage() {

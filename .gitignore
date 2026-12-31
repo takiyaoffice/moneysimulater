@@ -2,7 +2,6 @@ node_modules
 dist
 lib/
 !src/lib/
-functions/lib/
 .env
 .env.local
 .env.production

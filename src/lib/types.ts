@@ -17,7 +17,7 @@ export interface Profile extends Entity {
   savingsRateGoal: number
   incomeCategories: Category[]
   expenseCategories: Category[]
-  notifications: { monthlyInput: boolean; giftReturn: boolean; backup: boolean }
+  notifications: { monthlyInput: boolean; giftReturn: boolean }
 }
 
 export type AmountMap = Record<string, number>
@@ -105,17 +105,6 @@ export interface Gift extends Entity {
   returnDate: string
 }
 
-export interface Backup {
-  id: string
-  status: 'running' | 'success' | 'failed'
-  kind: 'auto' | 'manual' | 'pre-restore'
-  startedAt: Date | null
-  finishedAt: Date | null
-  docCount: number
-  sizeBytes: number
-  error: string
-}
-
 export interface AppData {
   monthlyFinances: MonthlyFinance[]
   budgets: Budget[]
@@ -125,9 +114,7 @@ export interface AppData {
   simulationScenarios: Scenario[]
   giftSenders: GiftSender[]
   gifts: Gift[]
-  backups: Backup[]
 }
-/** 画面から書き込めるコレクション（backups はサーバー専用） */
-export type WritableCollection = Exclude<keyof AppData, 'backups'>
+export type WritableCollection = keyof AppData
 /** 保存時に画面側が用意する項目 */
 export type Input<T extends Entity> = Omit<T, 'id' | 'ownerUid' | 'createdAt' | 'updatedAt'>
