@@ -20,7 +20,7 @@ npm run deploy
 
 6. **利用者を登録する**：Firestore Database の「データ」で、コレクション `allowedUsers` を作り、**ドキュメント ID に自分の Gmail アドレス（小文字）** を入れて保存する（フィールドは空でよい）。登録するまで、自分を含め誰も利用できない。このリポジトリは公開されているため、メールアドレスはコードに書かないこと。
 
-`VITE_FIREBASE_AUTH_DOMAIN` は、公開する URL のドメイン（例：`<プロジェクトID>.web.app`）にする。iPhone でポップアップが使えないときのログイン（リダイレクト方式）に必要。その場合は Google Cloud コンソールの OAuth クライアントで、承認済みのリダイレクト URI に `https://<プロジェクトID>.web.app/__/auth/handler` を追加する。
+`VITE_FIREBASE_AUTH_DOMAIN` は表示された値（`<プロジェクトID>.firebaseapp.com`）のまま使い、アプリも **`https://<プロジェクトID>.firebaseapp.com`** で開く。両者のドメインが揃うため、iPhone でのログインに追加設定が要らない（`.web.app` でも開けるが、ログイン方式によっては失敗する）。
 
 公開後、iPhone の Safari で開き、共有 →「ホーム画面に追加」。
 
